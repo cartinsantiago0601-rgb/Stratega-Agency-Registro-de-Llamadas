@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>📞 SMMA Call Tracker</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<style>
+:root{
+  --bg:#0f0f1e;--bg2:#1a1a35;--bg3:#252545;--border:#2a2a50;
+  --text:#e0e0f0;--text2:#7a7a9e;--accent:#667eea;--accent2:#764ba2;
+  --green:#00d68f;--yellow:#ffaa00;--red:#ff3d71;--blue:#0095ff;
+  --gray:#596680;--orange:#db6d28;--radius:12px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+.container{max-width:1400px;margin:0 auto;padding:10px 15px 100px}
+
+header{display:flex;justify-content:space-between;align-items:center;padding:15px 0;flex-wrap:wrap;gap:10px}
+.logo{display:flex;align-items:center;gap:10px}
+.logo i{font-size:1.6rem;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.logo h1{font-size:1.3rem;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.header-right{display:flex;align-items:center;gap:12px}
+.conn-status{display:flex;align-items:center;gap:6px;font-size:.75rem;padding:5px 10px;border-radius:20px;background:var(--bg2);border:1px solid var(--border)}
+.conn-dot{width:8px;height:8px;border-radius:50%;background:var(--gray)}
+.conn-dot.online{background:var(--green);box-shadow:0 0 6px var(--green)}
+.conn-dot.offline{background:var(--red);box-shadow:0 0 6px var(--red)}
+.conn-dot.solo{background:var(--yellow);box-shadow:0 0 6px var(--yellow)}
+
+nav{display:flex;gap:5px;flex-wrap:wrap;justify-content:center;width:100%}
+.tab-btn{background:transparent;border:none;color:var(--text2);padding:8px 16px;border-radius:8px;cursor:pointer;font-size:.85rem;transition:.2s;display:flex;align-items:center;gap:6px}
+.tab-btn:hover{background:var(--bg3);color:var(--text)}
+.tab-btn.active{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff}
+.tab-btn .notif-dot{width:6px;height:6px;border-radius:50%;background:var(--red);display:none}
+
+.callback-banner{background:linear-gradient(135deg,#ff9a00,#ff6d00);color:#000;padding:12px 20px;border-radius:var(--radius);margin-bottom:15px;display:none;flex-wrap:wrap;gap:10px;font-weight:600;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.85}}
+.callback-banner .cb-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}
+.callback-banner .cb-item{background:rgba(0,0,0,.15);padding:4px 10px;border-radius:6px;font-size:.8rem;cursor:pointer;transition:.2s}
+.callback-banner .cb-item:hover{background:rgba(0,0,0,.3)}
+
+.tab-content{display:none}
+.tab-content.active{display:block;animation:fadeIn .3s}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+/* SETUP GUIDE */
+.setup-guide{background:var(--bg2);border:2px solid var(--accent);border-radius:16px;padding:30px;max-width:700px;margin:40px auto;text-align:center}
+.setup-guide h2{font-size:1.3rem;margin-bottom:10px;color:var(--accent)}
+.setup-guide p{color:var(--text2);font-size:.9rem;margin-bottom:20px;line-height:1.6}
+.setup-steps{text-align:left;margin:20px 0}
+.setup-step{display:flex;gap:12px;margin-bottom:16px;padding:12px;background:var(--bg);border-radius:10px;border:1px solid var(--border)}
+.setup-step .step-num{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;min-width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:700}
+.setup-step .step-text{font-size:.85rem;line-height:1.5}
+.setup-step .step-text a{color:var(--accent)}
+.setup-step .step-text code{background:var(--bg3);padding:1px 6px;border-radius:4px;font-size:.8rem;color:var(--yellow)}
+.firebase-config-form{text-align:left;margin-top:20px}
+.firebase-config-form .form-group{margin-bottom:10px}
+.firebase-config-form label{display:block;font-size:.8rem;color:var(--text2);margin-bottom:4px}
+.firebase-config-form input{width:100%;background:var(--bg);border:1px solid var(--border);color:var(--text);padding:10px 12px;border-radius:8px;font-size:.85rem}
+.firebase-config-form input:focus{outline:none;border-color:var(--accent)}
+.solo-link{color:var(--yellow);cursor:pointer;font-size:.85rem;margin-top:15px;display:inline-block}
+.solo-link:hover{text-decoration:underline}
+
+/* STATS */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:20px}
+.stat-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:18px;position:relative;overflow:hidden}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+.stat-card.c-blue::before{background:var(--blue)}
+.stat-card.c-green::before{background:var(--green)}
+.stat-card.c-yellow::before{background:var(--yellow)}
+.stat-card.c-red::before{background:var(--red)}
+.stat-card.c-purple::before{background:var(--accent2)}
+.stat-card.c-orange::before{background:var(--orange)}
+.stat-card .s-icon{font-size:1.8rem;margin-bottom:8px;opacity:.7}
+.stat-card .s-val{font-size:1.8rem;font-weight:700;margin-bottom:2px}
+.stat-card .s-label{font-size:.78rem;color:var(--text2)}
+
+.dash-row{display:grid;grid-template-columns:2fr 1fr;gap:15px;margin-bottom:20px}
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:18px}
+.card h3{font-size:.95rem;margin-bottom:15px;color:var(--text2);display:flex;align-items:center;gap:6px}
+.chart-bars{display:flex;align-items:flex-end;gap:8px;height:150px;padding-top:10px}
+.chart-bar{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px}
+.chart-bar .bar{width:100%;border-radius:6px 6px 0 0;background:linear-gradient(180deg,var(--accent),var(--accent2));min-height:4px;transition:height .5s}
+.chart-bar .bar-label{font-size:.65rem;color:var(--text2)}
+.chart-bar .bar-value{font-size:.7rem;font-weight:600}
+.rank-item{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)}
+.rank-item:last-child{border:none}
+.rank-pos{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.75rem;font-weight:700}
+.rank-pos.g{background:#ffd700;color:#000}.rank-pos.s{background:#c0c0c0;color:#000}.rank-pos.b{background:#cd7f32;color:#000}.rank-pos.n{background:var(--bg3);color:var(--text2)}
+.rank-name{flex:1;font-size:.9rem}
+.rank-count{font-weight:700;color:var(--accent);font-size:.85rem}
+
+/* FILTERS */
+.filters-bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:15px;align-items:center}
+.filters-bar input,.filters-bar select{background:var(--bg2);border:1px solid var(--border);color:var(--text);padding:8px 12px;border-radius:8px;font-size:.85rem}
+.filters-bar input:focus,.filters-bar select:focus{outline:none;border-color:var(--accent)}
+.filter-btn{background:var(--bg2);border:1px solid var(--border);color:var(--text);padding:8px 14px;border-radius:8px;cursor:pointer;font-size:.8rem;transition:.2s;display:flex;align-items:center;gap:5px}
+.filter-btn:hover{border-color:var(--accent)}
+.filter-btn.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+/* TABLE */
+.table-wrap{overflow-x:auto;border-radius:var(--radius);border:1px solid var(--border)}
+table{width:100%;border-collapse:collapse;font-size:.85rem}
+thead{background:var(--bg3)}
+th{padding:12px 10px;text-align:left;font-weight:600;color:var(--text2);font-size:.73rem;text-transform:uppercase;letter-spacing:.5px;white-space:nowrap}
+td{padding:10px;border-top:1px solid var(--border);vertical-align:middle}
+tr{transition:background .15s}
+tr:hover{background:rgba(102,126,234,.05)}
+.biz-name{font-weight:600;margin-bottom:2px}
+.biz-addr{font-size:.7rem;color:var(--text2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:170px}
+.td-phone a{color:var(--blue);text-decoration:none;font-weight:500}
+.td-phone a:hover{text-decoration:underline}
+.wa-btn{display:inline-flex;align-items:center;gap:3px;font-size:.72rem;padding:2px 6px;border-radius:4px;background:rgba(37,211,102,.12);color:#25d366;text-decoration:none;margin-top:3px}
+.wa-btn:hover{background:rgba(37,211,102,.25)}
+
+.badge{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:20px;font-size:.73rem;font-weight:600;white-space:nowrap}
+.b-interested{background:rgba(0,214,143,.12);color:var(--green)}
+.b-callback{background:rgba(255,170,0,.12);color:var(--yellow)}
+.b-not_interested{background:rgba(255,61,113,.12);color:var(--red)}
+.b-no_answer{background:rgba(89,102,128,.15);color:var(--gray)}
+.b-appointment{background:rgba(0,149,255,.12);color:var(--blue)}
+.b-wrong_number{background:rgba(127,127,150,.1);color:var(--text2)}
+
+.tag{display:inline-block;padding:2px 7px;border-radius:10px;font-size:.63rem;font-weight:600;margin:1px}
+.tag{background:rgba(102,126,234,.12);color:var(--accent)}
+.tag.t-urgente{background:rgba(255,61,113,.12);color:var(--red)}
+.tag.t-vip{background:rgba(255,170,0,.12);color:var(--yellow)}
+
+.obs-cell{max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:default;position:relative;font-size:.8rem;color:var(--text2)}
+.obs-cell:hover::after{content:attr(data-full);position:absolute;bottom:calc(100% + 5px);left:0;background:var(--bg3);border:1px solid var(--border);padding:8px 12px;border-radius:8px;font-size:.8rem;color:var(--text);white-space:pre-wrap;max-width:280px;z-index:100;box-shadow:0 4px 20px rgba(0,0,0,.4)}
+
+.actions{display:flex;gap:3px}
+.abtn{width:28px;height:28px;border:none;border-radius:6px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:.73rem;transition:.2s}
+.abtn.a-edit{background:rgba(0,149,255,.12);color:var(--blue)}
+.abtn.a-edit:hover{background:rgba(0,149,255,.25)}
+.abtn.a-del{background:rgba(255,61,113,.08);color:var(--red)}
+.abtn.a-del:hover{background:rgba(255,61,113,.2)}
+.abtn.a-hist{background:rgba(102,126,234,.12);color:var(--accent)}
+.abtn.a-hist:hover{background:rgba(102,126,234,.25)}
+.abtn.a-quick{background:rgba(0,214,143,.08);color:var(--green)}
+.abtn.a-quick:hover{background:rgba(0,214,143,.2)}
+
+.empty-st{text-align:center;padding:60px 20px;color:var(--text2)}
+.empty-st i{font-size:3rem;margin-bottom:15px;opacity:.3}
+
+/* MODAL */
+.moverlay{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:1000;display:none;align-items:center;justify-content:center;padding:15px;backdrop-filter:blur(4px)}
+.moverlay.show{display:flex}
+.modal{background:var(--bg2);border:1px solid var(--border);border-radius:16px;width:100%;max-width:650px;max-height:90vh;overflow-y:auto;animation:mIn .2s}
+@keyframes mIn{from{opacity:0;transform:scale(.95)}to{opacity:1;transform:scale(1)}}
+.mhead{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--bg2);z-index:1;border-radius:16px 16px 0 0}
+.mhead h2{font-size:1.05rem;display:flex;align-items:center;gap:8px}
+.mclose{background:none;border:none;color:var(--text2);font-size:1.2rem;cursor:pointer;padding:5px;border-radius:6px}
+.mclose:hover{background:var(--bg3);color:var(--text)}
+.mbody{padding:20px}
+
+.fsec{margin-bottom:16px}
+.fsec h4{font-size:.78rem;text-transform:uppercase;letter-spacing:.5px;color:var(--text2);margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px}
+.fg{margin-bottom:8px}
+.fg label{display:block;font-size:.78rem;color:var(--text2);margin-bottom:4px}
+.fg input,.fg select,.fg textarea{width:100%;background:var(--bg);border:1px solid var(--border);color:var(--text);padding:9px 12px;border-radius:8px;font-size:.88rem;transition:.2s;font-family:inherit}
+.fg input:focus,.fg select:focus,.fg textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(102,126,234,.12)}
+.fg textarea{resize:vertical;min-height:55px}
+
+.gmaps-row{display:flex;gap:8px}
+.gmaps-row input{flex:1}
+.gmaps-row button{padding:0 16px;border:none;border-radius:8px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;cursor:pointer;font-size:.85rem;white-space:nowrap}
+.gmaps-row button:hover{opacity:.85}
+
+.st-opts{display:flex;flex-wrap:wrap;gap:5px}
+.st-opt{position:relative}
+.st-opt input{position:absolute;opacity:0;pointer-events:none}
+.st-opt label{display:flex;align-items:center;gap:4px;padding:6px 11px;border-radius:20px;cursor:pointer;font-size:.78rem;font-weight:500;border:2px solid var(--border);transition:.2s;user-select:none}
+.st-opt label:hover{border-color:var(--text2)}
+.st-opt input:checked+label{border-width:2px}
+.st-opt input[value="interested"]:checked+label{border-color:var(--green);background:rgba(0,214,143,.1);color:var(--green)}
+.st-opt input[value="callback"]:checked+label{border-color:var(--yellow);background:rgba(255,170,0,.1);color:var(--yellow)}
+.st-opt input[value="not_interested"]:checked+label{border-color:var(--red);background:rgba(255,61,113,.1);color:var(--red)}
+.st-opt input[value="no_answer"]:checked+label{border-color:var(--gray);background:rgba(89,102,128,.1);color:var(--gray)}
+.st-opt input[value="appointment"]:checked+label{border-color:var(--blue);background:rgba(0,149,255,.1);color:var(--blue)}
+.st-opt input[value="wrong_number"]:checked+label{border-color:var(--text2);background:rgba(127,127,150,.08);color:var(--text2)}
+
+.cond-field{display:none;margin-top:8px;padding:10px;background:var(--bg);border-radius:8px;border:1px solid var(--border)}
+.cond-field.show{display:block;animation:fadeIn .2s}
+
+.cb-grid{display:flex;flex-wrap:wrap;gap:5px}
+.cbi{display:flex;align-items:center;gap:5px;padding:5px 10px;background:var(--bg);border:1px solid var(--border);border-radius:8px;cursor:pointer;font-size:.78rem;transition:.2s;user-select:none}
+.cbi:hover{border-color:var(--accent)}
+.cbi:has(input:checked){background:rgba(102,126,234,.08);border-color:var(--accent);color:var(--accent)}
+.cbi input{display:none}
+
+.form-actions{display:flex;gap:10px;justify-content:flex-end;padding-top:12px;border-top:1px solid var(--border);margin-top:12px}
+.btn{padding:10px 20px;border:none;border-radius:8px;font-size:.88rem;cursor:pointer;font-weight:600;transition:.2s;display:flex;align-items:center;gap:6px}
+.btn-p{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff}
+.btn-p:hover{opacity:.85;transform:translateY(-1px)}
+.btn-s{background:var(--bg3);color:var(--text)}
+.btn-s:hover{background:var(--border)}
+.btn-d{background:rgba(255,61,113,.1);color:var(--red)}
+.btn-d:hover{background:rgba(255,61,113,.25)}
+.btn-sm{padding:6px 12px;font-size:.8rem}
+
+.dup-warn{background:rgba(255,170,0,.08);border:1px solid rgba(255,170,0,.25);border-radius:8px;padding:10px;margin-bottom:10px;font-size:.83rem;color:var(--yellow);display:none;align-items:flex-start;gap:8px}
+.dup-warn.show{display:flex}
+
+.script-box{background:var(--bg);border:1px solid var(--border);border-radius:8px;margin-bottom:12px;overflow:hidden}
+.script-box summary{padding:10px 14px;cursor:pointer;font-size:.83rem;color:var(--accent);font-weight:500;list-style:none;display:flex;align-items:center;gap:6px}
+.script-box summary::before{content:'📋'}
+.script-box .script-body{padding:0 14px 14px;font-size:.8rem;line-height:1.6;color:var(--text2);white-space:pre-wrap}
+
+.call-entry{padding:10px;border-left:3px solid var(--border);margin-bottom:8px;background:var(--bg);border-radius:0 8px 8px 0}
+.call-entry.ce-interested{border-color:var(--green)}.call-entry.ce-callback{border-color:var(--yellow)}.call-entry.ce-not_interested{border-color:var(--red)}.call-entry.ce-no_answer{border-color:var(--gray)}.call-entry.ce-appointment{border-color:var(--blue)}
+.ce-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:3px}
+.ce-date{font-size:.73rem;color:var(--text2)}
+.ce-caller{font-size:.73rem;font-weight:600}
+.ce-obs{font-size:.78rem;color:var(--text2);margin-top:3px}
+
+/* SETTINGS */
+.set-grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+.set-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:20px}
+.set-card h3{font-size:.95rem;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.set-card textarea{width:100%;background:var(--bg);border:1px solid var(--border);color:var(--text);padding:10px;border-radius:8px;font-size:.83rem;min-height:70px;font-family:inherit;resize:vertical}
+.mi{display:flex;gap:8px;margin-bottom:8px;align-items:center}
+.mi span{color:var(--text2);font-size:.78rem;min-width:20px}
+.mi input{flex:1;background:var(--bg);border:1px solid var(--border);color:var(--text);padding:8px 10px;border-radius:6px;font-size:.83rem}
+.data-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+
+#fab{position:fixed;bottom:25px;right:25px;width:56px;height:56px;border-radius:50%;border:none;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-size:1.4rem;cursor:pointer;box-shadow:0 6px 25px rgba(102,126,234,.4);z-index:900;transition:.2s;display:flex;align-items:center;justify-content:center}
+#fab:hover{transform:scale(1.1)}
+
+.toast-c{position:fixed;top:20px;right:20px;z-index:2000;display:flex;flex-direction:column;gap:8px}
+.toast{padding:12px 16px;border-radius:10px;font-size:.83rem;font-weight:500;animation:tIn .3s;display:flex;align-items:center;gap:8px;max-width:340px;box-shadow:0 8px 30px rgba(0,0,0,.4)}
+.toast.success{background:#0a3d2a;color:var(--green);border:1px solid rgba(0,214,143,.25)}
+.toast.error{background:#3d0a1a;color:var(--red);border:1px solid rgba(255,61,113,.25)}
+.toast.warning{background:#3d2a0a;color:var(--yellow);border:1px solid rgba(255,170,0,.25)}
+.toast.info{background:#0a1a3d;color:var(--blue);border:1px solid rgba(0,149,255,.25)}
+@keyframes tIn{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:translateX(0)}}
+
+@media(max-width:768px){
+  nav{justify-content:center}
+  .tab-btn span.tl{display:none}
+  .stats-grid{grid-template-columns:repeat(2,1fr)}
+  .dash-row,.set-grid{grid-template-columns:1fr}
+  .frow{grid-template-columns:1fr}
+  .filters-bar{flex-direction:column}
+  .modal{max-height:95vh;border-radius:12px}
+  #fab{bottom:15px;right:15px;width:50px;height:50px;font-size:1.2rem}
+  th,td{padding:8px 6px;font-size:.76rem}
+  .st-opt label{padding:5px 8px;font-size:.7rem}
+}
+@media(max-width:480px){
+  .container{padding:8px 10px 90px}
+}
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:var(--bg)}::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+</style>
+</head>
+<body>
+
+<div class="toast-c" id="toasts"></div>
+
+<div class="container">
+  <div id="callbackBanner" class="callback-banner"></div>
+
+  <header>
+    <div class="logo">
+      <i class="fas fa-phone-volume"></i>
+      <h1>SMMA Call Tracker</h1>
+    </div>
+    <div class="header-right">
+      <div class="conn-status" id="connStatus">
+        <span class="conn-dot" id="connDot"></span>
+        <span id="connText">Desconectado</span>
+      </div>
+    </div>
+  </header>
+
+  <nav id="navTabs">
+    <button class="tab-btn active" data-tab="dashboard"><i class="fas fa-chart-line"></i> <span class="tl">Dashboard</span></button>
+    <button class="tab-btn" data-tab="records"><i class="fas fa-list-ul"></i> <span class="tl">Registros</span></button>
+    <button class="tab-btn" data-tab="settings"><i class="fas fa-cog"></i> <span class="tl">Config</span></button>
+  </nav>
+
+  <!-- DASHBOARD -->
+  <section id="tab-dashboard" class="tab-content active">
+    <div id="setupGuide" class="setup-guide" style="display:none">
+      <h2>🚀 ¡Bienvenido al Call Tracker!</h2>
+      <p>Para que todo el equipo vea los mismos datos, necesitas conectar Firebase (gratis, 5 minutos).</p>
+      <div class="setup-steps">
+        <div class="setup-step"><div class="step-num">1</div><div class="step-text">Ve a <a href="https://console.firebase.google.com/" target="_blank">console.firebase.google.com</a> e inicia sesión con Google</div></div>
+        <div class="setup-step"><div class="step-num">2</div><div class="step-text">Pulsa <strong>"Crear un proyecto"</strong> → ponle nombre (ej: smma-calls) → desactiva Analytics → Crear</div></div>
+        <div class="setup-step"><div class="step-num">3</div><div class="step-text">En el menú lateral pulsa <strong>"Realtime Database"</strong> → <strong>"Crear base de datos"</strong> → elige ubicación → <strong>"Iniciar en modo de prueba"</strong></div></div>
+        <div class="setup-step"><div class="step-num">4</div><div class="step-text">Ve a ⚙️ <strong>Configuración del proyecto</strong> (rueda dentada arriba) → Abajo en "Tus apps" pulsa el icono <code>&lt;/&gt;</code> (Web) → Registra la app</div></div>
+        <div class="setup-step"><div class="step-num">5</div><div class="step-text">Te mostrará un código con <code>firebaseConfig</code>. Copia los valores y pégalos abajo 👇</div></div>
+      </div>
+      <div class="firebase-config-form">
+        <div class="fg"><label>apiKey</label><input type="text" id="setupApiKey" placeholder="AIzaSy..."></div>
+        <div class="fg"><label>authDomain</label><input type="text" id="setupAuthDomain" placeholder="tu-proyecto.firebaseapp.com"></div>
+        <div class="fg"><label>databaseURL</label><input type="text" id="setupDbUrl" placeholder="https://tu-proyecto-default-rtdb.firebaseio.com"></div>
+        <div class="fg"><label>projectId</label><input type="text" id="setupProjectId" placeholder="tu-proyecto"></div>
+        <button class="btn btn-p" style="width:100%;justify-content:center;margin-top:15px" onclick="saveFirebaseConfig()"><i class="fas fa-plug"></i> Conectar Firebase</button>
+      </div>
+      <span class="solo-link" onclick="startSoloMode()">⚠️ Usar sin Firebase (modo solo, sin sincronización)</span>
+    </div>
+    <div id="dashContent" style="display:none">
+      <div class="stats-grid" id="statsGrid"></div>
+      <div class="dash-row">
+        <div class="card"><h3><i class="fas fa-chart-bar"></i> Últimos 7 días</h3><div class="chart-bars" id="chartBars"></div></div>
+        <div class="card"><h3><i class="fas fa-trophy"></i> Ranking semanal</h3><div id="rankList"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- RECORDS -->
+  <section id="tab-records" class="tab-content">
+    <div class="filters-bar">
+      <input type="text" id="fSearch" placeholder="🔍 Buscar negocio o teléfono...">
+      <select id="fStatus"><option value="">Todos los estados</option></select>
+      <select id="fCaller"><option value="">Todo el equipo</option></select>
+      <select id="fCategory"><option value="">Todas categorías</option></select>
+      <select id="fTag"><option value="">Todas etiquetas</option></select>
+      <input type="date" id="fDateFrom" title="Desde">
+      <input type="date" id="fDateTo" title="Hasta">
+      <button class="filter-btn" id="fCbBtn" onclick="toggleCbFilter()"><i class="fas fa-bell"></i> Callbacks</button>
+      <button class="filter-btn" onclick="clearFilters()"><i class="fas fa-times"></i> Limpiar</button>
+    </div>
+    <div class="table-wrap"><table><thead><tr>
+      <th>Fecha</th><th>Negocio</th><th>Teléfono</th><th>Categoría</th><th>Estado</th><th>Llamó</th><th>Tags</th><th>Notas</th><th>Acciones</th>
+    </tr></thead><tbody id="tBody"></tbody></table></div>
+    <div id="emptyState" class="empty-st" style="display:none"><i class="fas fa-phone-slash"></i><p>No hay registros. Pulsa <strong>+</strong> para empezar.</p></div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="tab-settings" class="tab-content">
+    <div class="set-grid">
+      <div class="set-card"><h3><i class="fas fa-users"></i> Equipo</h3><div id="teamInputs"></div></div>
+      <div class="set-card"><h3><i class="fas fa-concierge-bell"></i> Servicios</h3><textarea id="svcInput" placeholder="Un servicio por línea"></textarea><button class="btn btn-sm btn-p" onclick="saveSettings()" style="margin-top:8px"><i class="fas fa-save"></i> Guardar</button></div>
+      <div class="set-card"><h3><i class="fas fa-tags"></i> Etiquetas</h3><textarea id="tagInput" placeholder="Una etiqueta por línea"></textarea><button class="btn btn-sm btn-p" onclick="saveSettings()" style="margin-top:8px"><i class="fas fa-save"></i> Guardar</button></div>
+      <div class="set-card"><h3><i class="fab fa-whatsapp"></i> Plantilla WhatsApp</h3><textarea id="waInput" placeholder="Usa {nombre} para el nombre del negocio"></textarea><button class="btn btn-sm btn-p" onclick="saveSettings()" style="margin-top:8px"><i class="fas fa-save"></i> Guardar</button></div>
+      <div class="set-card"><h3><i class="fas fa-scroll"></i> Guión de llamada</h3><textarea id="scriptInput" rows="5" placeholder="Escribe el guión de llamada en frío..."></textarea><button class="btn btn-sm btn-p" onclick="saveSettings()" style="margin-top:8px"><i class="fas fa-save"></i> Guardar</button></div>
+      <div class="set-card"><h3><i class="fas fa-plug"></i> Firebase</h3>
+        <div class="fg"><label>Estado</label><p id="fbStatusText" style="font-size:.85rem;color:var(--text2)">No configurado</p></div>
+        <button class="btn btn-sm btn-s" onclick="showSetupGuide()" style="margin-top:5px"><i class="fas fa-cog"></i> Reconfigurar Firebase</button>
+      </div>
+      <div class="set-card" style="grid-column:1/-1"><h3><i class="fas fa-database"></i> Datos</h3>
+        <div class="data-actions">
+          <button class="btn btn-sm btn-s" onclick="exportCSV()"><i class="fas fa-file-csv"></i> Exportar CSV</button>
+          <label class="btn btn-sm btn-s" style="cursor:pointer"><i class="fas fa-file-import"></i> Importar CSV<input type="file" accept=".csv" onchange="importCSV(event)" hidden></label>
+          <button class="btn btn-sm btn-s" onclick="downloadBackup()"><i class="fas fa-download"></i> Backup JSON</button>
+          <label class="btn btn-sm btn-s" style="cursor:pointer"><i class="fas fa-upload"></i> Restaurar<input type="file" accept=".json" onchange="restoreBackup(event)" hidden></label>
+          <button class="btn btn-sm btn-d" onclick="clearAll()"><i class="fas fa-trash"></i> Borrar todo</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<button id="fab" onclick="openModal()"><i class="fas fa-plus"></i></button>
+
+<!-- RECORD MODAL -->
+<div class="moverlay" id="recOverlay">
+<div class="modal">
+  <div class="mhead"><h2 id="mTitle"><i class="fas fa-phone-alt"></i> Nueva llamada</h2><button class="mclose" onclick="closeModal()"><i class="fas fa-times"></i></button></div>
+  <div class="mbody">
+    <details class="script-box" id="scriptPanel"><summary>Ver guión de llamada</summary><div class="script-body" id="scriptBody"></div></details>
+    <div class="dup-warn" id="dupWarn"><i class="fas fa-exclamation-triangle"></i><div id="dupText"></div></div>
+    <form id="recForm" onsubmit="handleSubmit(event)">
+      <input type="hidden" id="editId">
+      <div class="fsec"><h4><i class="fas fa-map-marker-alt"></i> Google Maps</h4>
+        <div class="gmaps-row"><input type="url" id="gmLink" placeholder="Pega enlace de Google Maps..."><button type="button" onclick="parseGMaps()"><i class="fas fa-magic"></i> Extraer</button></div>
+      </div>
+      <div class="fsec"><h4><i class="fas fa-store"></i> Negocio</h4>
+        <div class="frow"><div class="fg"><label>Nombre *</label><input type="text" id="bName" required placeholder="Nombre del negocio"></div><div class="fg"><label>Teléfono *</label><input type="tel" id="bPhone" required placeholder="612 345 678" oninput="checkDup()"></div></div>
+        <div class="frow"><div class="fg"><label>Dirección</label><input type="text" id="bAddr" placeholder="Dirección..."></div><div class="fg"><label>Categoría</label><input type="text" id="bCat" placeholder="Restaurante, peluquería..." list="catList"><datalist id="catList"></datalist></div></div>
+      </div>
+      <div class="fsec"><h4><i class="fas fa-headset"></i> Llamada</h4>
+        <div class="frow"><div class="fg"><label>Quién llama *</label><select id="fCaller2" required></select></div><div class="fg"><label>Fecha y hora</label><input type="datetime-local" id="fDate"></div></div>
+        <div class="fg"><label>Estado *</label>
+          <div class="st-opts">
+            <div class="st-opt"><input type="radio" name="cSt" value="interested" id="r1" onchange="onStChange()"><label for="r1">🟢 Interesado</label></div>
+            <div class="st-opt"><input type="radio" name="cSt" value="callback" id="r2" onchange="onStChange()"><label for="r2">🟡 Callback</label></div>
+            <div class="st-opt"><input type="radio" name="cSt" value="not_interested" id="r3" onchange="onStChange()"><label for="r3">🔴 No interesado</label></div>
+            <div class="st-opt"><input type="radio" name="cSt" value="no_answer" id="r4" onchange="onStChange()"><label for="r4">⚫ No contesta</label></div>
+            <div class="st-opt"><input type="radio" name="cSt" value="appointment" id="r5" onchange="onStChange()"><label for="r5">🔵 Cita</label></div>
+            <div class="st-opt"><input type="radio" name="cSt" value="wrong_number" id="r6" onchange="onStChange()"><label for="r6">⚪ Nº incorrecto</label></div>
+          </div>
+        </div>
+        <div class="cond-field" id="cfCb"><div class="fg" style="margin:0"><label>📅 Fecha callback</label><input type="datetime-local" id="cbDate"></div></div>
+        <div class="cond-field" id="cfApt"><div class="fg" style="margin:0"><label>📅 Fecha cita</label><input type="datetime-local" id="aptDate"></div></div>
+      </div>
+      <div class="fsec"><h4><i class="fas fa-concierge-bell"></i> Servicio</h4><div class="cb-grid" id="svcCbs"></div></div>
+      <div class="fsec"><h4><i class="fas fa-tags"></i> Etiquetas</h4><div class="cb-grid" id="tagCbs"></div></div>
+      <div class="fsec"><h4><i class="fas fa-sticky-note"></i> Observaciones</h4><textarea id="obsField" placeholder="Notas..." rows="3"></textarea></div>
+      <div class="form-actions"><button type="button" class="btn btn-s" onclick="closeModal()">Cancelar</button><button type="submit" class="btn btn-p"><i class="fas fa-save"></i> Guardar</button></div>
+    </form>
+  </div>
+</div>
+</div>
+
+<!-- QUICK LOG -->
+<div class="moverlay" id="quickOverlay">
+<div class="modal" style="max-width:420px">
+  <div class="mhead"><h2><i class="fas fa-bolt"></i> Registro rápido</h2><button class="mclose" onclick="closeQuick()"><i class="fas fa-times"></i></button></div>
+  <div class="mbody">
+    <form id="quickForm" onsubmit="handleQuick(event)">
+      <input type="hidden" id="qId">
+      <p id="qBizName" style="font-weight:700;margin-bottom:12px;font-size:1rem"></p>
+      <div class="fg"><label>Quién llama</label><select id="qCaller"></select></div>
+      <div class="fg"><label>Estado</label>
+        <div class="st-opts">
+          <div class="st-opt"><input type="radio" name="qSt" value="interested" id="q1" onchange="onQStChange()"><label for="q1">🟢</label></div>
+          <div class="st-opt"><input type="radio" name="qSt" value="callback" id="q2" onchange="onQStChange()"><label for="q2">🟡</label></div>
+          <div class="st-opt"><input type="radio" name="qSt" value="not_interested" id="q3" onchange="onQStChange()"><label for="q3">🔴</label></div>
+          <div class="st-opt"><input type="radio" name="qSt" value="no_answer" id="q4" onchange="onQStChange()"><label for="q4">⚫</label></div>
+          <div class="st-opt"><input type="radio" name="qSt" value="appointment" id="q5" onchange="onQStChange()"><label for="q5">🔵</label></div>
+        </div>
+      </div>
+      <div class="cond-field" id="qfCb"><div class="fg" style="margin:0"><label>📅 Callback</label><input type="datetime-local" id="qCbDate"></div></div>
+      <div class="cond-field" id="qfApt"><div class="fg" style="margin:0"><label>📅 Cita</label><input type="datetime-local" id="qAptDate"></div></div>
+      <div class="fg"><label>Notas</label><textarea id="qObs" rows="2" placeholder="Notas rápidas..."></textarea></div>
+      <div class="form-actions"><button type="button" class="btn btn-s" onclick="closeQuick()">Cancelar</button><button type="submit" class="btn btn-p"><i class="fas fa-save"></i> Guardar</button></div>
+    </form>
+  </div>
+</div>
+</div>
+
+<!-- HISTORY -->
+<div class="moverlay" id="histOverlay">
+<div class="modal" style="max-width:500px">
+  <div class="mhead"><h2><i class="fas fa-history"></i> Historial</h2><button class="mclose" onclick="closeHist()"><i class="fas fa-times"></i></button></div>
+  <div class="mbody"><p id="hBizName" style="font-weight:700;margin-bottom:12px;font-size:1rem"></p><div id="hList" style="max-height:350px;overflow-y:auto"></div></div>
+</div>
+</div>
+
+<!-- FIREBASE SDK -->
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+
+<script>
+// =====================================================
+// STATE
+// =====================================================
+const DEF = {
+  team:['Miembro 1','Miembro 2','Miembro 3','Miembro 4','Miembro 5'],
+  services:['Gestión de redes sociales','Publicidad (Meta/Google Ads)','Diseño web','SEO local','Google My Business'],
+  tags:['Urgente','VIP','Potencial alto','Referido','Seguimiento'],
+  waTemplate:'Hola, contacto de nuestra agencia de marketing. Nos gustaría ayudar a {nombre} a conseguir más clientes. ¿Tienes un momento?',
+  callScript:'1️⃣ "Hola, ¿hablo con el responsable de [NEGOCIO]?"\n\n2️⃣ "Trabajamos con negocios como el tuyo y les ayudamos a conseguir más clientes por redes sociales y publicidad online."\n\n3️⃣ "¿Actualmente hacéis algo en redes o publicidad digital?"\n\n4️⃣ "Me encantaría enseñarte en 15 min lo que podríamos hacer. ¿Agendamos una breve reunión?"\n\n5️⃣ "¿Te viene mejor mañana o tarde?"'
+};
+
+let records = [];
+let settings = {...DEF};
+let db = null;
+let firebaseReady = false;
+let soloMode = false;
+let cbFilterOn = false;
+
+// =====================================================
+// INIT
+// =====================================================
+document.addEventListener('DOMContentLoaded', () => {
+  const fbConfig = localStorage.getItem('smma_fb_config');
+  soloMode = localStorage.getItem('smma_solo') === '1';
+
+  if (fbConfig && !soloMode) {
+    try {
+      initFirebase(JSON.parse(fbConfig));
+    } catch(e) {
+      console.error(e);
+      showSetup();
+    }
+  } else if (soloMode) {
+    loadLocal();
+    setConn('solo');
+    hideSetup();
+    renderAll();
+    checkCbs();
+  } else {
+    showSetup();
+  }
+  setupListeners();
+});
+
+function initFirebase(config) {
+  try {
+    if (!firebase.apps.length) firebase.initializeApp(config);
+    db = firebase.database();
+    firebaseReady = true;
+
+    // CONNECTION STATUS
+    db.ref('.info/connected').on('value', s => {
+      setConn(s.val() ? 'online' : 'offline');
+    });
+
+    // REALTIME: RECORDS
+    db.ref('records').on('value', snap => {
+      records = [];
+      snap.forEach(c => records.push(c.val()));
+      renderAll();
+      checkCbs();
+    });
+
+    // REALTIME: SETTINGS
+    db.ref('settings').on('value', snap => {
+      if (snap.val()) settings = {...DEF, ...snap.val()};
+      renderSettings();
+      populateFilters();
+    });
+
+    hideSetup();
+    document.getElementById('fbStatusText').innerHTML = '<span style="color:var(--green)">✅ Conectado</span>';
+    toast('Firebase conectado','success');
+  } catch(e) {
+    console.error('Firebase error:', e);
+    toast('Error conectando Firebase: '+e.message,'error');
+    showSetup();
+  }
+}
+
+function setConn(state) {
+  const dot = document.getElementById('connDot');
+  const txt = document.getElementById('connText');
+  dot.className = 'conn-dot ' + state;
+  const labels = {online:'🟢 Sincronizado',offline:'🔴 Sin conexión',solo:'🟡 Modo solo'};
+  txt.textContent = labels[state] || state;
+}
+
+function showSetup() {
+  document.getElementById('setupGuide').style.display = 'block';
+  document.getElementById('dashContent').style.display = 'none';
+}
+function hideSetup() {
+  document.getElementById('setupGuide').style.display = 'none';
+  document.getElementById('dashContent').style.display = 'block';
+}
+function showSetupGuide() {
+  switchTab('dashboard');
+  showSetup();
+}
+
+function saveFirebaseConfig() {
+  const config = {
+    apiKey: document.getElementById('setupApiKey').value.trim(),
+    authDomain: document.getElementById('setupAuthDomain').value.trim(),
+    databaseURL: document.getElementById('setupDbUrl').value.trim(),
+    projectId: document.getElementById('setupProjectId').value.trim()
+  };
+  if (!config.apiKey || !config.databaseURL) {
+    toast('Rellena al menos apiKey y databaseURL','error'); return;
+  }
+  localStorage.setItem('smma_fb_config', JSON.stringify(config));
+  localStorage.removeItem('smma_solo');
+  soloMode = false;
+
+  // If have local data, push to Firebase
+  const localRecs = localStorage.getItem('smma_records');
+  initFirebase(config);
+
+  if (localRecs) {
+    try {
+      const lr = JSON.parse(localRecs);
+      if (lr.length > 0 && confirm(`Tienes ${lr.length} registros locales. ¿Subirlos a Firebase?`)) {
+        lr.forEach(r => db.ref('records/'+r.id).set(r));
+        toast(`${lr.length} registros subidos`,'success');
+      }
+    } catch(e){}
+  }
+}
+
+function startSoloMode() {
+  soloMode = true;
+  localStorage.setItem('smma_solo','1');
+  loadLocal();
+  hideSetup();
+  setConn('solo');
+  renderAll();
+  checkCbs();
+  toast('Modo solo activado. Los datos se guardan solo en este navegador.','warning');
+}
+
+// LOCAL STORAGE FALLBACK
+function loadLocal() {
+  try {
+    const r = localStorage.getItem('smma_records');
+    const s = localStorage.getItem('smma_settings');
+    if (r) records = JSON.parse(r);
+    if (s) settings = {...DEF,...JSON.parse(s)};
+  } catch(e){}
+}
+function saveLocal() {
+  localStorage.setItem('smma_records', JSON.stringify(records));
+  localStorage.setItem('smma_settings', JSON.stringify(settings));
+}
+
+// SAVE RECORD (Firebase or local)
+function saveRec(rec) {
+  if (firebaseReady && db) {
+    db.ref('records/'+rec.id).set(rec);
+  } else {
+    const idx = records.findIndex(r=>r.id===rec.id);
+    if (idx>=0) records[idx]=rec; else records.push(rec);
+    saveLocal(); renderAll(); checkCbs();
+  }
+}
+function delRec(id) {
+  if (firebaseReady && db) {
+    db.ref('records/'+id).remove();
+  } else {
+    records = records.filter(r=>r.id!==id);
+    saveLocal(); renderAll(); checkCbs();
+  }
+}
+function saveSets() {
+  if (firebaseReady && db) {
+    db.ref('settings').set(settings);
+  }
+  saveLocal();
+}
+
+function gid() { return Date.now().toString(36)+Math.random().toString(36).substr(2,8); }
+function nowISO() { const n=new Date(); n.setMinutes(n.getMinutes()-n.getTimezoneOffset()); return n.toISOString().substring(0,16); }
+
+// =====================================================
+// EVENT LISTENERS
+// =====================================================
+function setupListeners() {
+  document.querySelectorAll('.tab-btn').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
+  ['fSearch','fStatus','fCaller','fCategory','fTag','fDateFrom','fDateTo'].forEach(id=>{
+    document.getElementById(id).addEventListener(id==='fSearch'?'input':'change', renderRecords);
+  });
+  ['recOverlay','quickOverlay','histOverlay'].forEach(id=>{
+    document.getElementById(id).onclick=e=>{if(e.target===e.currentTarget)e.target.classList.remove('show')};
+  });
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.moverlay.show').forEach(m=>m.classList.remove('show'))});
+}
+
+function switchTab(t) {
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));
+  document.querySelectorAll('.tab-content').forEach(s=>s.classList.toggle('active',s.id==='tab-'+t));
+  if(t==='settings')renderSettings();
+}
+
+// =====================================================
+// RENDER ALL
+// =====================================================
+function renderAll() { renderDash(); renderRecords(); populateFilters(); }
+
+// =====================================================
+// DASHBOARD
+// =====================================================
+function renderDash() {
+  const now=new Date(), today=now.toISOString().split('T')[0], wa=new Date(now-7*864e5);
+  let tot=0,tod=0,wk=0,intd=0,nint=0,pcb=0,wapt=0;
+  const cw={}, dc={};
+  for(let i=6;i>=0;i--){const d=new Date(now-i*864e5).toISOString().split('T')[0];dc[d]=0;}
+  settings.team.forEach(m=>cw[m]=0);
+
+  records.forEach(r=>{
+    r.calls.forEach(c=>{
+      tot++;
+      const cd=c.date?.split('T')[0];
+      if(cd===today)tod++;
+      if(new Date(c.date)>=wa){wk++;if(cw[c.caller]!==undefined)cw[c.caller]++;}
+      if(dc[cd]!==undefined)dc[cd]++;
+    });
+    const lc=r.calls[r.calls.length-1];
+    if(lc){
+      if(lc.status==='interested')intd++;
+      if(lc.status==='not_interested')nint++;
+      if(lc.status==='appointment'&&lc.appointmentDate){const ad=new Date(lc.appointmentDate);if(ad>=wa)wapt++;}
+      if(lc.status==='callback'&&lc.callbackDate&&new Date(lc.callbackDate)<=now)pcb++;
+    }
+  });
+  const rate=tot>0?Math.round((intd/tot)*100):0;
+
+  document.getElementById('statsGrid').innerHTML=`
+    <div class="stat-card c-blue"><div class="s-icon">📞</div><div class="s-val">${tod}</div><div class="s-label">Hoy</div></div>
+    <div class="stat-card c-purple"><div class="s-icon">📊</div><div class="s-val">${wk}</div><div class="s-label">Esta semana</div></div>
+    <div class="stat-card c-green"><div class="s-icon">🎯</div><div class="s-val">${rate}%</div><div class="s-label">Tasa interesados</div></div>
+    <div class="stat-card c-yellow"><div class="s-icon">🔔</div><div class="s-val">${pcb}</div><div class="s-label">Callbacks pend.</div></div>
+    <div class="stat-card c-orange"><div class="s-icon">📅</div><div class="s-val">${wapt}</div><div class="s-label">Citas semana</div></div>
+    <div class="stat-card c-red"><div class="s-icon">📋</div><div class="s-val">${records.length}</div><div class="s-label">Total negocios</div></div>`;
+
+  const days=Object.keys(dc), mx=Math.max(...Object.values(dc),1);
+  const dn=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+  document.getElementById('chartBars').innerHTML=days.map(d=>{
+    const v=dc[d],p=(v/mx)*100,nm=dn[new Date(d+'T12:00').getDay()];
+    return`<div class="chart-bar"><div class="bar-value">${v}</div><div class="bar" style="height:${Math.max(p,3)}%"></div><div class="bar-label">${nm}</div></div>`;
+  }).join('');
+
+  const sorted=Object.entries(cw).sort((a,b)=>b[1]-a[1]);
+  const md=['g','s','b'];
+  document.getElementById('rankList').innerHTML=sorted.length?sorted.map(([n,c],i)=>`
+    <div class="rank-item"><div class="rank-pos ${md[i]||'n'}">${i+1}</div><div class="rank-name">${n}</div><div class="rank-count">${c}</div></div>
+  `).join(''):'<p style="color:var(--text2);font-size:.85rem">Sin datos</p>';
+}
+
+// =====================================================
+// RECORDS TABLE
+// =====================================================
+function getFiltered() {
+  const s=document.getElementById('fSearch').value.toLowerCase();
+  const st=document.getElementById('fStatus').value;
+  const cl=document.getElementById('fCaller').value;
+  const ct=document.getElementById('fCategory').value;
+  const tg=document.getElementById('fTag').value;
+  const df=document.getElementById('fDateFrom').value;
+  const dt=document.getElementById('fDateTo').value;
+  const now=new Date();
+
+  return records.filter(r=>{
+    const lc=r.calls[r.calls.length-1]; if(!lc)return false;
+    if(s&&!r.businessName.toLowerCase().includes(s)&&!r.phone.includes(s))return false;
+    if(st&&lc.status!==st)return false;
+    if(cl&&lc.caller!==cl)return false;
+    if(ct&&r.category!==ct)return false;
+    if(tg&&!(r.tags||[]).includes(tg))return false;
+    if(df&&lc.date.split('T')[0]<df)return false;
+    if(dt&&lc.date.split('T')[0]>dt)return false;
+    if(cbFilterOn){if(lc.status!=='callback')return false;if(!lc.callbackDate||new Date(lc.callbackDate)>now)return false;}
+    return true;
+  });
+}
+
+function renderRecords() {
+  const fl=getFiltered();
+  const tb=document.getElementById('tBody');
+  const es=document.getElementById('emptyState');
+  if(!fl.length){tb.innerHTML='';es.style.display='block';return;}
+  es.style.display='none';
+
+  fl.sort((a,b)=>{const da=a.calls[a.calls.length-1].date,db2=b.calls[b.calls.length-1].date;return db2.localeCompare(da);});
+
+  tb.innerHTML=fl.map(r=>{
+    const lc=r.calls[r.calls.length-1];
+    const ph=r.phone.replace(/\s/g,'');
+    const waPh=normPhone(r.phone);
+    const waMsg=encodeURIComponent((settings.waTemplate||'').replace('{nombre}',r.businessName));
+    const tags=(r.tags||[]).map(t=>`<span class="tag ${t.toLowerCase()==='urgente'?'t-urgente':t.toLowerCase()==='vip'?'t-vip':''}">${esc(t)}</span>`).join('');
+    const obs=lc.observations||'';
+    const cbI=lc.status==='callback'&&lc.callbackDate?`<br><small style="opacity:.7">📅 ${fmtDT(lc.callbackDate)}</small>`:'';
+
+    return`<tr>
+      <td style="white-space:nowrap;font-size:.76rem">${fmtDT(lc.date)}</td>
+      <td><div class="biz-name">${esc(r.businessName)}</div><div class="biz-addr">${esc(r.address||'')}</div></td>
+      <td class="td-phone"><a href="tel:${ph}">${esc(r.phone)}</a><br><a class="wa-btn" href="https://wa.me/${waPh}?text=${waMsg}" target="_blank"><i class="fab fa-whatsapp"></i> WhatsApp</a></td>
+      <td style="font-size:.78rem">${esc(r.category||'—')}</td>
+      <td><span class="badge b-${lc.status}">${stLabel(lc.status)}</span>${cbI}</td>
+      <td style="font-size:.8rem">${esc(lc.caller)}</td>
+      <td>${tags||'—'}</td>
+      <td class="obs-cell" data-full="${escA(obs)}">${esc(obs.substring(0,35))}${obs.length>35?'…':''}</td>
+      <td class="actions">
+        <button class="abtn a-hist" title="Historial (${r.calls.length})" onclick="openHist('${r.id}')"><i class="fas fa-history"></i></button>
+        <button class="abtn a-quick" title="Log rápido" onclick="openQuick('${r.id}')"><i class="fas fa-bolt"></i></button>
+        <button class="abtn a-edit" title="Editar" onclick="editRec('${r.id}')"><i class="fas fa-pen"></i></button>
+        <button class="abtn a-del" title="Eliminar" onclick="delRecord('${r.id}')"><i class="fas fa-trash"></i></button>
+      </td></tr>`;
+  }).join('');
+}
+
+function populateFilters() {
+  const ss=document.getElementById('fStatus');
+  const sc=document.getElementById('fCaller');
+  const sct=document.getElementById('fCategory');
+  const st=document.getElementById('fTag');
+  ss.innerHTML='<option value="">Todos los estados</option>'+['interested','callback','not_interested','no_answer','appointment','wrong_number'].map(s=>`<option value="${s}">${stLabel(s)}</option>`).join('');
+  sc.innerHTML='<option value="">Todo el equipo</option>'+settings.team.map(m=>`<option value="${m}">${m}</option>`).join('');
+  const cats=[...new Set(records.map(r=>r.category).filter(Boolean))];
+  sct.innerHTML='<option value="">Todas categorías</option>'+cats.map(c=>`<option value="${c}">${c}</option>`).join('');
+  st.innerHTML='<option value="">Todas etiquetas</option>'+(settings.tags||[]).map(t=>`<option value="${t}">${t}</option>`).join('');
+}
+function toggleCbFilter(){cbFilterOn=!cbFilterOn;document.getElementById('fCbBtn').classList.toggle('on',cbFilterOn);renderRecords();}
+function clearFilters(){['fSearch','fDateFrom','fDateTo'].forEach(i=>document.getElementById(i).value='');['fStatus','fCaller','fCategory','fTag'].forEach(i=>document.getElementById(i).value='');cbFilterOn=false;document.getElementById('fCbBtn').classList.remove('on');renderRecords();}
+
+// =====================================================
+// SETTINGS
+// =====================================================
+function renderSettings() {
+  const td=document.getElementById('teamInputs');
+  td.innerHTML=settings.team.map((m,i)=>`<div class="mi"><span>${i+1}.</span><input value="${escA(m)}" onchange="settings.team[${i}]=this.value.trim();saveSets()"></div>`).join('')+`<button class="btn btn-sm btn-s" onclick="settings.team.push('Nuevo');saveSets();renderSettings()" style="margin-top:6px"><i class="fas fa-plus"></i> Añadir</button>`;
+  document.getElementById('svcInput').value=(settings.services||[]).join('\n');
+  document.getElementById('tagInput').value=(settings.tags||[]).join('\n');
+  document.getElementById('waInput').value=settings.waTemplate||'';
+  document.getElementById('scriptInput').value=settings.callScript||'';
+  if(firebaseReady)document.getElementById('fbStatusText').innerHTML='<span style="color:var(--green)">✅ Conectado en tiempo real</span>';
+  else if(soloMode)document.getElementById('fbStatusText').innerHTML='<span style="color:var(--yellow)">⚠️ Modo solo</span>';
+  else document.getElementById('fbStatusText').innerHTML='<span style="color:var(--red)">❌ No configurado</span>';
+}
+function saveSettings(){
+  settings.services=document.getElementById('svcInput').value.split('\n').map(s=>s.trim()).filter(Boolean);
+  settings.tags=document.getElementById('tagInput').value.split('\n').map(s=>s.trim()).filter(Boolean);
+  settings.waTemplate=document.getElementById('waInput').value;
+  settings.callScript=document.getElementById('scriptInput').value;
+  saveSets(); populateFilters(); toast('Configuración guardada','success');
+}
+
+// =====================================================
+// MODAL NEW/EDIT
+// =====================================================
+function openModal(rid) {
+  const f=document.getElementById('recForm');f.reset();
+  document.getElementById('editId').value='';
+  document.getElementById('dupWarn').classList.remove('show');
+  document.getElementById('cfCb').classList.remove('show');
+  document.getElementById('cfApt').classList.remove('show');
+  document.getElementById('mTitle').innerHTML='<i class="fas fa-phone-alt"></i> Nueva llamada';
+
+  document.getElementById('fCaller2').innerHTML=settings.team.map(m=>`<option value="${m}">${m}</option>`).join('');
+  document.getElementById('svcCbs').innerHTML=(settings.services||[]).map((s,i)=>`<label class="cbi"><input type="checkbox" name="svc" value="${escA(s)}"> ${esc(s)}</label>`).join('');
+  document.getElementById('tagCbs').innerHTML=(settings.tags||[]).map(t=>`<label class="cbi"><input type="checkbox" name="tg" value="${escA(t)}"> ${esc(t)}</label>`).join('');
+  const cats=[...new Set(records.map(r=>r.category).filter(Boolean))];
+  document.getElementById('catList').innerHTML=cats.map(c=>`<option value="${c}">`).join('');
+  document.getElementById('scriptBody').textContent=settings.callScript||'';
+  document.getElementById('scriptPanel').style.display=settings.callScript?'block':'none';
+  document.getElementById('fDate').value=nowISO();
+
+  if(rid){
+    const r=records.find(x=>x.id===rid);if(!r)return;
+    document.getElementById('editId').value=r.id;
+    document.getElementById('mTitle').innerHTML='<i class="fas fa-pen"></i> Editar';
+    document.getElementById('gmLink').value=r.googleMapsLink||'';
+    document.getElementById('bName').value=r.businessName;
+    document.getElementById('bPhone').value=r.phone;
+    document.getElementById('bAddr').value=r.address||'';
+    document.getElementById('bCat').value=r.category||'';
+    const lc=r.calls[r.calls.length-1];
+    if(lc){
+      document.getElementById('fCaller2').value=lc.caller;
+      document.getElementById('fDate').value=(lc.date||'').substring(0,16);
+      const rd=document.querySelector(`input[name="cSt"][value="${lc.status}"]`);
+      if(rd){rd.checked=true;onStChange();}
+      if(lc.callbackDate)document.getElementById('cbDate').value=lc.callbackDate.substring(0,16);
+      if(lc.appointmentDate)document.getElementById('aptDate').value=lc.appointmentDate.substring(0,16);
+      document.getElementById('obsField').value=lc.observations||'';
+    }
+    document.querySelectorAll('#svcCbs input').forEach(c=>c.checked=(r.services||[]).includes(c.value));
+    document.querySelectorAll('#tagCbs input').forEach(c=>c.checked=(r.tags||[]).includes(c.value));
+  }
+  document.getElementById('recOverlay').classList.add('show');
+}
+function closeModal(){document.getElementById('recOverlay').classList.remove('show');}
+function onStChange(){const v=document.querySelector('input[name="cSt"]:checked')?.value;document.getElementById('cfCb').classList.toggle('show',v==='callback');document.getElementById('cfApt').classList.toggle('show',v==='appointment');}
+function editRec(id){openModal(id);}
+
+function checkDup(){
+  const ph=document.getElementById('bPhone').value.replace(/\s/g,'');
+  const nm=document.getElementById('bName').value.trim().toLowerCase();
+  const eid=document.getElementById('editId').value;
+  const w=document.getElementById('dupWarn');
+  if(ph.length<6&&nm.length<3){w.classList.remove('show');return;}
+  const dup=records.find(r=>{
+    if(eid&&r.id===eid)return false;
+    return r.phone.replace(/\s/g,'')===ph||(nm&&r.businessName.toLowerCase()===nm);
+  });
+  if(dup){
+    const lc=dup.calls[dup.calls.length-1];
+    document.getElementById('dupText').innerHTML=`<strong>⚠️ Ya contactado</strong> por <strong>${lc?.caller||'—'}</strong> el ${fmtDT(lc?.date)}. Estado: ${stLabel(lc?.status)}<br><small>Al guardar se añadirá una nueva llamada al mismo registro.</small>`;
+    w.classList.add('show');
+  } else w.classList.remove('show');
+}
+
+function handleSubmit(e){
+  e.preventDefault();
+  const sr=document.querySelector('input[name="cSt"]:checked');
+  if(!sr){toast('Selecciona un estado','error');return;}
+  const call={id:gid(),date:document.getElementById('fDate').value,caller:document.getElementById('fCaller2').value,status:sr.value,
+    callbackDate:sr.value==='callback'?document.getElementById('cbDate').value:null,
+    appointmentDate:sr.value==='appointment'?document.getElementById('aptDate').value:null,
+    observations:document.getElementById('obsField').value.trim()};
+  const svcs=[...document.querySelectorAll('#svcCbs input:checked')].map(c=>c.value);
+  const tags=[...document.querySelectorAll('#tagCbs input:checked')].map(c=>c.value);
+  const ph=document.getElementById('bPhone').value.trim();
+  const eid=document.getElementById('editId').value;
+
+  if(eid){
+    const r=records.find(x=>x.id===eid);
+    if(r){
+      r.businessName=document.getElementById('bName').value.trim();
+      r.phone=ph;r.address=document.getElementById('bAddr').value.trim();
+      r.category=document.getElementById('bCat').value.trim();
+      r.googleMapsLink=document.getElementById('gmLink').value.trim();
+      r.services=svcs;r.tags=tags;r.updatedAt=new Date().toISOString();
+      if(r.calls.length)r.calls[r.calls.length-1]=call;else r.calls.push(call);
+      saveRec(r);toast('Actualizado ✓','success');
+    }
+  } else {
+    const exist=records.find(r=>r.phone.replace(/\s/g,'')===ph.replace(/\s/g,''));
+    if(exist){
+      exist.calls.push(call);
+      exist.services=[...new Set([...(exist.services||[]),...svcs])];
+      exist.tags=[...new Set([...(exist.tags||[]),...tags])];
+      exist.updatedAt=new Date().toISOString();
+      saveRec(exist);toast(`Llamada añadida a ${exist.businessName}`,'success');
+    } else {
+      const rec={id:gid(),businessName:document.getElementById('bName').value.trim(),phone:ph,
+        address:document.getElementById('bAddr').value.trim(),category:document.getElementById('bCat').value.trim(),
+        googleMapsLink:document.getElementById('gmLink').value.trim(),services:svcs,tags:tags,
+        calls:[call],createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()};
+      saveRec(rec);toast('Registro guardado ✓','success');
+    }
+  }
+  closeModal();
+}
+
+function delRecord(id){
+  const r=records.find(x=>x.id===id);if(!r)return;
+  if(!confirm(`¿Eliminar "${r.businessName}"?`))return;
+  delRec(id);toast('Eliminado','info');
+}
+
+// =====================================================
+// QUICK LOG
+// =====================================================
+function openQuick(rid){
+  const r=records.find(x=>x.id===rid);if(!r)return;
+  document.getElementById('qId').value=rid;
+  document.getElementById('qBizName').textContent=`📞 ${r.businessName} — ${r.phone}`;
+  document.getElementById('qCaller').innerHTML=settings.team.map(m=>`<option value="${m}">${m}</option>`).join('');
+  document.querySelectorAll('input[name="qSt"]').forEach(r2=>r2.checked=false);
+  document.getElementById('qfCb').classList.remove('show');
+  document.getElementById('qfApt').classList.remove('show');
+  document.getElementById('qObs').value='';
+  document.getElementById('quickOverlay').classList.add('show');
+}
+function closeQuick(){document.getElementById('quickOverlay').classList.remove('show');}
+function onQStChange(){const v=document.querySelector('input[name="qSt"]:checked')?.value;document.getElementById('qfCb').classList.toggle('show',v==='callback');document.getElementById('qfApt').classList.toggle('show',v==='appointment');}
+function handleQuick(e){
+  e.preventDefault();
+  const rid=document.getElementById('qId').value;
+  const r=records.find(x=>x.id===rid);if(!r)return;
+  const sr=document.querySelector('input[name="qSt"]:checked');
+  if(!sr){toast('Selecciona estado','error');return;}
+  r.calls.push({id:gid(),date:nowISO(),caller:document.getElementById('qCaller').value,status:sr.value,
+    callbackDate:sr.value==='callback'?document.getElementById('qCbDate').value:null,
+    appointmentDate:sr.value==='appointment'?document.getElementById('qAptDate').value:null,
+    observations:document.getElementById('qObs').value.trim()});
+  r.updatedAt=new Date().toISOString();
+  saveRec(r);closeQuick();toast('Registrado ✓','success');
+}
+
+// =====================================================
+// HISTORY
+// =====================================================
+function openHist(rid){
+  const r=records.find(x=>x.id===rid);if(!r)return;
+  document.getElementById('hBizName').textContent=`${r.businessName} — ${r.phone}`;
+  document.getElementById('hList').innerHTML=r.calls.length?[...r.calls].reverse().map(c=>`
+    <div class="call-entry ce-${c.status}"><div class="ce-top"><span class="ce-date">${fmtDT(c.date)}</span><span class="badge b-${c.status}">${stLabel(c.status)}</span></div>
+    <div class="ce-caller"><i class="fas fa-user"></i> ${esc(c.caller)}</div>
+    ${c.callbackDate?`<div class="ce-obs">📅 Callback: ${fmtDT(c.callbackDate)}</div>`:''}
+    ${c.appointmentDate?`<div class="ce-obs">📅 Cita: ${fmtDT(c.appointmentDate)}</div>`:''}
+    ${c.observations?`<div class="ce-obs">${esc(c.observations)}</div>`:''}</div>`).join(''):'<p style="color:var(--text2)">Sin historial</p>';
+  document.getElementById('histOverlay').classList.add('show');
+}
+function closeHist(){document.getElementById('histOverlay').classList.remove('show');}
+
+// =====================================================
+// CALLBACKS CHECK
+// =====================================================
+function checkCbs(){
+  const now=new Date(),pending=[];
+  records.forEach(r=>{
+    const lc=r.calls[r.calls.length-1];
+    if(lc&&lc.status==='callback'&&lc.callbackDate&&new Date(lc.callbackDate)<=now)pending.push(r);
+  });
+  const b=document.getElementById('callbackBanner');
+  if(pending.length){
+    b.style.display='flex';
+    b.innerHTML=`<div><div>🔔 <strong>${pending.length}</strong> callback${pending.length>1?'s':''} pendiente${pending.length>1?'s':''}!</div>
+    <div class="cb-list">${pending.map(r=>{const ph=r.phone.replace(/\s/g,'');return`<span class="cb-item" onclick="openQuick('${r.id}')">${esc(r.businessName)} <a href="tel:${ph}" onclick="event.stopPropagation()" style="color:#000;margin-left:4px">📞</a></span>`;}).join('')}</div></div>`;
+  } else b.style.display='none';
+}
+
+// =====================================================
+// GOOGLE MAPS PARSE (SIN API)
+// =====================================================
+function parseGMaps(){
+  const url=document.getElementById('gmLink').value.trim();
+  if(!url){toast('Pega un enlace de Google Maps','warning');return;}
+  let name=null;
+  try{
+    let m=url.match(/\/place\/([^/@]+)/);
+    if(m)name=decodeURIComponent(m[1].replace(/\+/g,' '));
+    if(!name){m=url.match(/[?&]q=([^&]+)/);if(m)name=decodeURIComponent(m[1].replace(/\+/g,' '));}
+    if(!name){m=url.match(/search\/([^/]+)/);if(m)name=decodeURIComponent(m[1].replace(/\+/g,' '));}
+  }catch(e){}
+  if(name){
+    document.getElementById('bName').value=name;
+    toast('Nombre extraído ✓ Completa teléfono y dirección.','success');
+    checkDup();
+  } else toast('No se pudo extraer el nombre. Escríbelo manualmente.','warning');
+}
+
+// =====================================================
+// EXPORT / IMPORT / BACKUP
+// =====================================================
+function exportCSV(){
+  if(!records.length){toast('No hay datos','warning');return;}
+  const rows=[['Negocio','Teléfono','Dirección','Categoría','Tags','Servicios','Última llamada','Quién','Estado','Observaciones','Nº llamadas']];
+  records.forEach(r=>{const lc=r.calls[r.calls.length-1];rows.push([r.businessName,r.phone,r.address,r.category,(r.tags||[]).join('; '),(r.services||[]).join('; '),lc?fmtDT(lc.date):'',lc?lc.caller:'',lc?stLabel(lc.status):'',lc?lc.observations:'',r.calls.length]);});
+  dl(rows.map(r=>r.map(c=>`"${String(c||'').replace(/"/g,'""')}"`).join(',')).join('\n'),'smma_export.csv','text/csv');
+  toast('CSV exportado','success');
+}
+function importCSV(ev){
+  const f=ev.target.files[0];if(!f)return;
+  const rd=new FileReader();
+  rd.onload=e=>{
+    try{
+      const lines=e.target.result.split('\n').filter(l=>l.trim());let imp=0;
+      for(let i=1;i<lines.length;i++){const c=parseCSVLine(lines[i]);if(c.length>=2){
+        const rec={id:gid(),businessName:c[0]||'',phone:c[1]||'',address:c[2]||'',category:c[3]||'',
+          tags:c[4]?c[4].split(';').map(s=>s.trim()).filter(Boolean):[],
+          services:c[5]?c[5].split(';').map(s=>s.trim()).filter(Boolean):[],
+          googleMapsLink:'',calls:[{id:gid(),date:nowISO(),caller:c[7]||settings.team[0],status:'no_answer',callbackDate:null,appointmentDate:null,observations:c[9]||'Importado'}],
+          createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()};
+        saveRec(rec);imp++;}}
+      toast(`${imp} registros importados`,'success');
+    }catch(err){toast('Error al importar','error');}
+  };rd.readAsText(f);ev.target.value='';
+}
+function parseCSVLine(l){const r=[];let c='',q=false;for(let i=0;i<l.length;i++){const ch=l[i];if(ch==='"'){if(q&&l[i+1]==='"'){c+='"';i++;}else q=!q;}else if(ch===','&&!q){r.push(c.trim());c='';}else c+=ch;}r.push(c.trim());return r;}
+function downloadBackup(){dl(JSON.stringify({records,settings,date:new Date().toISOString()},null,2),'smma_backup.json','application/json');toast('Backup descargado','success');}
+function restoreBackup(ev){
+  const f=ev.target.files[0];if(!f)return;
+  if(!confirm('¿Restaurar? Reemplazará los datos actuales.'))return;
+  const rd=new FileReader();
+  rd.onload=e=>{
+    try{const d=JSON.parse(e.target.result);
+      if(d.records)d.records.forEach(r=>saveRec(r));
+      if(d.settings){settings={...DEF,...d.settings};saveSets();}
+      toast('Backup restaurado','success');
+    }catch(err){toast('Error al restaurar','error');}
+  };rd.readAsText(f);ev.target.value='';
+}
+function clearAll(){
+  if(!confirm('⚠️ ¿Borrar TODOS los registros?'))return;
+  if(!confirm('⚠️⚠️ ÚLTIMA OPORTUNIDAD. ¿Seguro?'))return;
+  if(firebaseReady&&db)db.ref('records').remove();
+  records=[];saveLocal();renderAll();checkCbs();toast('Todo borrado','info');
+}
+function dl(c,n,t){const b=new Blob([c],{type:t});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=n;document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(u);}
+
+// =====================================================
+// UTILITIES
+// =====================================================
+function stLabel(s){return{interested:'🟢 Interesado',callback:'🟡 Callback',not_interested:'🔴 No interesado',no_answer:'⚫ No contesta',appointment:'🔵 Cita',wrong_number:'⚪ Nº incorrecto'}[s]||s||'—';}
+function fmtDT(iso){if(!iso)return'—';try{const d=new Date(iso);return d.toLocaleDateString('es-ES',{day:'2-digit',month:'short'})+' '+d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});}catch(e){return iso;}}
+function normPhone(p){let c=p.replace(/[\s\-\(\)\.]/g,'');if(c.startsWith('+'))c=c.substring(1);if(c.length===9&&!c.startsWith('34'))c='34'+c;return c;}
+function esc(s){const d=document.createElement('div');d.textContent=s||'';return d.innerHTML;}
+function escA(s){return(s||'').replace(/"/g,'&quot;').replace(/'/g,'&#39;').replace(/</g,'&lt;');}
+function toast(m,t='info'){const c=document.getElementById('toasts');const ic={success:'fa-check-circle',error:'fa-times-circle',warning:'fa-exclamation-circle',info:'fa-info-circle'};const el=document.createElement('div');el.className='toast '+t;el.innerHTML=`<i class="fas ${ic[t]}"></i> ${m}`;c.appendChild(el);setTimeout(()=>{el.style.opacity='0';el.style.transform='translateX(30px)';setTimeout(()=>el.remove(),300);},3500);}
+</script>
+</body>
+</html>
