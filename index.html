@@ -458,25 +458,17 @@ let cbFilterOn = false;
 // INIT
 // =====================================================
 document.addEventListener('DOMContentLoaded', () => {
-  const fbConfig = localStorage.getItem('smma_fb_config');
-  soloMode = localStorage.getItem('smma_solo') === '1';
 
-  if (fbConfig && !soloMode) {
-    try {
-      initFirebase(JSON.parse(fbConfig));
-    } catch(e) {
-      console.error(e);
-      showSetup();
-    }
-  } else if (soloMode) {
-    loadLocal();
-    setConn('solo');
-    hideSetup();
-    renderAll();
-    checkCbs();
-  } else {
-    showSetup();
-  }
+  // ⬇️ METE TUS DATOS DE FIREBASE AQUÍ ⬇️
+  const FIREBASE_CONFIG = {
+    apiKey: "AQUÍ-TU-API-KEY",
+    authDomain: "AQUÍ-TU-PROYECTO.firebaseapp.com",
+    databaseURL: "https://AQUÍ-TU-PROYECTO-default-rtdb.firebaseio.com",
+    projectId: "AQUÍ-TU-PROYECTO"
+  };
+  // ⬆️ NO TOQUES NADA MÁS ⬆️
+
+  initFirebase(FIREBASE_CONFIG);
   setupListeners();
 });
 
